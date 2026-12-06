@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Phòng thí nghiệm tìm đường</title>
+<style>
+:root{font-family:Segoe UI,Arial,sans-serif;color:#172e32;background:#f3f5f1;font-size:15px}*{box-sizing:border-box}body{margin:0}header{background:#133b37;color:white;padding:30px max(24px,calc((100vw - 1240px)/2));}header small{letter-spacing:2px;color:#b7d4bd}h1{font-size:32px;margin:10px 0}header p{color:#d4e4db;margin:0;max-width:770px;line-height:1.6}main{max-width:1290px;padding:24px;margin:auto}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:20px}button,select,input{font:inherit}button,select{border:1px solid #c6d2c9;border-radius:7px;padding:10px 14px;background:white;color:#173b37;cursor:pointer}button:hover{background:#e4eee7}button:disabled{opacity:.45;cursor:default}.primary{background:#176752;color:white;border-color:#176752}.primary:hover{background:#124d3e}button[aria-pressed=true]{background:#d8eadf;outline:2px solid #338265}.workspace{display:grid;grid-template-columns:minmax(300px,1fr) 340px;gap:24px}.boardwrap{background:white;padding:22px;border:1px solid #dce3db;border-radius:12px}.board{display:grid;gap:3px;aspect-ratio:1;max-width:640px;margin:auto;touch-action:none;user-select:none}.cell{padding:0;border-radius:4px;border:1px solid #e0e6de;min-width:0;min-height:0;background:#f1f3ed;color:#4b6158;font-weight:600;display:flex;align-items:center;justify-content:center;position:relative;font-size:clamp(10px,1.5vw,18px)}.cell.wall{background:#263c3b;border-color:#263c3b}.cell.open{background:#f4d995;border-color:#e3c66f}.cell.closed{background:#b9dce5;border-color:#9ec8d2}.cell.path{background:#f3a16b;border-color:#dd874e;color:#623814}.cell.current{outline:3px solid #155d62;outline-offset:-3px}.cell.start{background:#21684f;color:white}.cell.goal{background:#6a58a5;color:white}.cell:focus-visible{outline:3px solid #f08239;z-index:2}.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;font-size:13px}.legend span:before{content:'';display:inline-block;width:12px;height:12px;margin-right:5px;background:var(--c);border-radius:3px}.hint{font-size:13px;color:#61726b;line-height:1.6;margin:16px 0 0}.side{display:flex;flex-direction:column;gap:16px}.section{background:white;border:1px solid #dce3db;padding:20px;border-radius:12px}h2{font-size:17px;margin:0 0 14px}#status{line-height:1.6;margin:0;color:#25654f}.stats{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}.stats strong{display:block;font-size:25px}.stats small{color:#67766e}.formula{font-size:19px;font-weight:600;margin:12px 0}p{line-height:1.6}.mini{font-size:13px;color:#5f7168}.queue{max-height:148px;overflow:auto;font-size:13px;line-height:1.9;font-family:Consolas,monospace}.comparison{margin-top:24px;overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{border-bottom:1px solid #dde5dc;padding:13px 10px}th{color:#557166}footer{margin-top:24px;color:#64776d;font-size:13px}.speed{display:flex;align-items:center;gap:6px;margin-left:auto}.speed input{width:90px}#trace{font-size:13px;max-height:100px;overflow:auto;line-height:1.7;color:#527063}@media(max-width:850px){.workspace{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.speed{margin-left:0}}@media(max-width:540px){main{padding:14px}.side{display:flex}.boardwrap{padding:12px}h1{font-size:25px}button,select{padding:9px 11px}.cell{font-size:12px}}
+</style></head><body>
+<header><small>TRÍ TUỆ NHÂN TẠO · DEMO TƯƠNG TÁC</small><h1>Phòng thí nghiệm tìm đường</h1><p>Tự vẽ mê cung, quan sát từng bước tìm kiếm và khám phá vì sao Greedy Best-First Search có thể chọn đường khác BFS.</p></header>
+<main><div class="toolbar"><select id="algorithm" aria-label="Thuật toán"><option value="greedy">Greedy · khoảng cách theo đường đi</option><option value="manhattan">Greedy · Manhattan</option><option value="bfs">BFS · tìm theo chiều rộng</option></select><button class="primary" id="run">▶ Chạy tự động</button><button id="step">Từng bước</button><button id="pause" disabled>Tạm dừng</button><button id="reset">Xóa lượt chạy</button><label class="speed">Tốc độ <input id="speed" aria-label="Tốc độ" type="range" min="1" max="10" value="5"></label></div>
+<div class="workspace"><div class="boardwrap"><div class="toolbar"><button data-mode="wall" aria-pressed="true">Vẽ / xóa tường</button><button data-mode="start" aria-pressed="false">Đặt S</button><button data-mode="goal" aria-pressed="false">Đặt G</button><label><input type="checkbox" id="heuristics" checked> Hiện h(n)</label></div><div class="board" id="board" role="group" aria-label="Mê cung tương tác"></div><div class="legend"><span style="--c:#21684f">S · bắt đầu</span><span style="--c:#6a58a5">G · đích</span><span style="--c:#263c3b">Tường</span><span style="--c:#f4d995">Chờ xét</span><span style="--c:#b9dce5">Đã xét</span><span style="--c:#f3a16b">Đường đi</span></div><p class="hint">Bấm hoặc kéo để vẽ tường. Chọn “Đặt S/G” rồi bấm một ô. Chế độ theo đường đi hiển thị số bước qua các ô trống đến G. Ký hiệu ∞ chỉ ô bị ngăn cách với đích. Với lưới lớn, rê chuột lên ô để xem khoảng cách.</p><div class="toolbar" style="margin-top:16px;margin-bottom:0"><button id="sample">Mẫu 7 × 7</button><button id="wall-example">Tường chắn 3 × 3</button><button id="detour">Ví dụ đường vòng</button><button id="random">Ngẫu nhiên 12 × 12</button><button id="clear">Xóa tường</button></div><form id="grid-size" class="toolbar" style="margin-top:12px;margin-bottom:0"><label>Hàng <input id="row-count" type="number" min="1" max="30" step="1" required style="width:56px"></label><label>Cột <input id="col-count" type="number" min="1" max="30" step="1" required style="width:56px"></label><button type="submit">Tạo lưới trống</button><span class="mini">Tối đa 30 × 30 ô</span></form></div>
+<aside class="side"><section class="section"><h2>Lượt tìm kiếm</h2><p id="status" role="status" aria-live="polite">Sẵn sàng. Chạy tự động hoặc bấm “Từng bước”.</p><div class="stats"><div><strong id="expanded">0</strong><small>Ô đã lấy ra xét</small></div><div><strong id="steps">—</strong><small>Bước đường đi</small></div><div><strong id="pending">0</strong><small>Ô đang chờ</small></div><div><strong id="current">—</strong><small>Ô hiện tại</small></div><div><strong id="current-distance">—</strong><small>Số bước còn lại đến G</small></div></div></section><section class="section"><h2 id="ruleTitle">Quy tắc Greedy</h2><div class="formula" id="formula">f(n) = h(n)</div><p class="mini" id="rule">BFS từ G tính số bước qua các ô đi được.</p><h2>Tiếp theo trong hàng đợi</h2><div class="queue" id="queue">Chưa có ô chờ xét.</div></section><section class="section"><h2>Nhật ký mở rộng</h2><div id="trace">Chưa bắt đầu.</div></section></aside></div>
+<section class="section comparison"><div class="toolbar"><h2 style="margin:0">So sánh trên cùng bản đồ</h2><button class="primary" id="compare">So sánh ba chế độ</button><button id="export">Tải kết quả CSV</button></div><table><thead><tr><th>Thuật toán</th><th>Tìm được đường</th><th>Số bước</th><th>Ô đã xét</th><th>Ô lập bảng</th><th>Lập bảng (ms)</th><th>Tổng (ms)</th></tr></thead><tbody id="results"><tr><td colspan="7">Bấm “So sánh” để đo trên bản đồ hiện tại.</td></tr></tbody></table><p class="mini" id="conclusion">Tổng thời gian gồm kiểm tra đầu vào, lập bảng khoảng cách và tìm đường.</p></section><footer>Với N = hàng × cột và V là số ô đi được, lập bảng BFS tốn O(V) thời gian và bộ nhớ phụ. Toàn bộ Greedy dùng heap có cận trên O(N + V log(V + 1)) thời gian và O(V) bộ nhớ phụ. Cận này bao gồm kiểm tra ma trận và bỏ qua phần vẽ giao diện.</footer></main><script>'use strict';
+const MAX_SIZE = 30;
+const METHODS = {
+  greedy: 'Greedy · khoảng cách theo đường đi',
+  manhattan: 'Greedy · Manhattan',
+  bfs: 'BFS',
+};
+
+function validateGrid(grid, start, goal) {
+  const width = grid[0]?.length;
+  if (!width || grid.length > MAX_SIZE || width > MAX_SIZE) {
+    throw new RangeError(`Mê cung cần từ 1 × 1 đến ${MAX_SIZE} × ${MAX_SIZE}.`);
+  }
+  if (grid.some(row => row.length !== width || row.some(cell => cell !== 0 && cell !== 1))) {
+    throw new Error('Mê cung phải là ma trận chữ nhật chứa 0 và 1.');
+  }
+  for (const [row, col] of [start, goal]) {
+    if (!Number.isInteger(row) || !Number.isInteger(col) || grid[row]?.[col] !== 0) {
+      throw new Error('Điểm đầu và đích phải nằm trên ô đi được.');
+    }
+  }
+}
+
+function* neighbors(grid, [row, col]) {
+  for (const [r, c] of [[row - 1, col], [row + 1, col], [row, col - 1], [row, col + 1]]) {
+    if (grid[r]?.[c] === 0) yield [r, c];
+  }
+}
+
+function manhattan([row, col], [goalRow, goalCol]) {
+  return Math.abs(row - goalRow) + Math.abs(col - goalCol);
+}
+
+function distancesFromGoal(grid, goal) {
+  const distances = new Map([[goal.join(','), 0]]);
+  const queue = [goal];
+  for (let i = 0; i < queue.length; i++) {
+    const current = queue[i];
+    const nextDistance = distances.get(current.join(',')) + 1;
+    for (const position of neighbors(grid, current)) {
+      const key = position.join(',');
+      if (distances.has(key)) continue;
+      distances.set(key, nextDistance);
+      queue.push(position);
+    }
+  }
+  return distances;
+}
+
+// Phần thuật toán độc lập với giao diện để kiểm tra và dùng lại.
+class Search {
+  constructor(grid,start,goal,method='greedy') {
+    validateGrid(grid, start, goal);
+    if (!Object.hasOwn(METHODS, method)) throw new Error('Chế độ tìm kiếm không hợp lệ.');
+    this.grid=grid;this.start=start;this.goal=goal;this.method=method;
+    this.queue=[];this.head=0;this.parents=new Map([[this.key(start),null]]);
+    this.expanded=[];this.path=[];this.current=null;
+    const begin = performance.now();
+    this.distances = method === 'greedy' ? distancesFromGoal(grid, goal) : null;
+    this.prepMs = this.distances ? performance.now() - begin : 0;
+    this.done = this.distances !== null && !this.distances.has(this.key(start));
+    if (!this.done) this.push(start);
+  }
+  key(p){return p.join(',')}
+  h(p){return this.distances ? (this.distances.get(this.key(p)) ?? Infinity) : manhattan(p,this.goal)}
+  less(a,b){return this.h(a)-this.h(b)||a[0]-b[0]||a[1]-b[1]}
+  push(p){
+    this.queue.push(p);if(this.method==='bfs')return;
+    let i=this.queue.length-1;while(i>0){let parent=(i-1)>>1;if(this.less(this.queue[i],this.queue[parent])>=0)break;[this.queue[i],this.queue[parent]]=[this.queue[parent],this.queue[i]];i=parent;}
+  }
+  pop(){
+    if(this.method==='bfs')return this.queue[this.head++];
+    const result=this.queue[0],last=this.queue.pop();
+    if(this.queue.length){this.queue[0]=last;let i=0;while(true){let child=2*i+1;if(child>=this.queue.length)break;if(child+1<this.queue.length&&this.less(this.queue[child+1],this.queue[child])<0)child++;if(this.less(this.queue[i],this.queue[child])<=0)break;[this.queue[i],this.queue[child]]=[this.queue[child],this.queue[i]];i=child;}}
+    return result;
+  }
+  pending(){return this.method==='bfs'?this.queue.slice(this.head):this.queue.slice().sort((a,b)=>this.less(a,b))}
+  step(){
+    if(this.done)return;
+    if(this.queue.length===this.head){this.done=true;return;}
+    const p=this.pop();this.current=p;this.expanded.push(p);
+    if(this.key(p)===this.key(this.goal)){
+      let cur=p;while(cur!==null){this.path.push(cur);cur=this.parents.get(this.key(cur));}this.path.reverse();this.done=true;return;
+    }
+    for(const q of neighbors(this.grid, p)){
+      if(this.parents.has(this.key(q)))continue;
+      this.parents.set(this.key(q),p);this.push(q);
+    }
+    if(this.queue.length===this.head)this.done=true;
+  }
+  finish(){while(!this.done)this.step();return this;}
+}
+if(typeof module!=='undefined')module.exports={Search, distancesFromGoal, manhattan, MAX_SIZE};
+if(typeof document!=='undefined'){
+const $=id=>document.getElementById(id);
+const sample=[[0,0,0,1,0,0,0],[1,1,0,1,0,1,0],[0,0,0,0,0,1,0],[0,1,1,1,0,1,0],[0,0,0,1,0,0,0],[1,1,0,1,1,1,0],[0,0,0,0,0,0,0]];
+let grid,start,goal,distances,search=null,timer=null,mode='wall',drawing=false,paint=1,rows=[];
+function pause(){clearTimeout(timer);timer=null;$('pause').disabled=true;$('run').textContent='▶ Chạy tự động';}
+function reset(){pause();search=null;render();}
+function changed(){
+ distances = distancesFromGoal(grid, goal);
+ rows = [];
+ $('results').innerHTML='<tr><td colspan="7">Bấm “So sánh” để đo trên bản đồ hiện tại.</td></tr>';
+ $('conclusion').textContent='Tổng thời gian gồm kiểm tra đầu vào, lập bảng khoảng cách và tìm đường. Phép đo bỏ qua hoạt ảnh.';
+ reset();
+}
+function setGrid(g, end=[g.length-1,g[0].length-1]){
+ grid=g.map(r=>r.slice());start=[0,0];goal=end;
+ grid[0][0]=0;grid[goal[0]][goal[1]]=0;
+ $('row-count').value=grid.length;
+ $('col-count').value=grid[0].length;
+ changed();
+}
+function render(){
+ const board=$('board'), height=grid.length, width=grid[0].length;
+ board.style.gridTemplateColumns=`repeat(${width},minmax(0,1fr))`;
+ board.style.gridTemplateRows=`repeat(${height},minmax(0,1fr))`;
+ board.style.aspectRatio=`${width} / ${height}`;
+ board.style.maxWidth=`${Math.min(640, 640 * width / height)}px`;
+ board.style.gap=width>16||height>16?'1px':'3px';
+ const method=$('algorithm').value;
+ const value = (r,c) => method === 'manhattan' ? manhattan([r,c],goal) : (distances.get(`${r},${c}`) ?? '∞');
+ const closed=new Set(search?.expanded.map(p=>p.join(','))),path=new Set(search?.path.map(p=>p.join(','))),open=new Set(search?.pending().map(p=>p.join(',')));
+ board.innerHTML='';grid.forEach((row,r)=>row.forEach((wall,c)=>{const k=`${r},${c}`;const b=document.createElement('button');b.className='cell';b.dataset.r=r;b.dataset.c=c;
+ if(wall)b.classList.add('wall');else{if(open.has(k))b.classList.add('open');if(closed.has(k))b.classList.add('closed');if(path.has(k))b.classList.add('path');if($('heuristics').checked&&width<=16&&height<=16)b.textContent=value(r,c);}
+ if(search?.current?.join(',')===k)b.classList.add('current');
+ if(start.join(',')===k){b.classList.add('start');b.textContent='S';}if(goal.join(',')===k){b.classList.add('goal');b.textContent=start.join(',')===k?'S/G':'G';}
+ const description = `Hàng ${r}, cột ${c}, ${wall?'tường':`h=${value(r,c)}`}`;
+ b.setAttribute('aria-label',description);b.title=description;
+ b.addEventListener('click',e=>{if(e.detail===0)edit(r,c,true)});board.append(b);
+ }));
+ $('expanded').textContent=search?.expanded.length||0;$('steps').textContent=search?.path.length?search.path.length-1:'—';$('pending').textContent=search?.pending().length||0;$('current').textContent=search?.current?`(${search.current})`:'—';
+ const current = search?.current;
+ $('current-distance').textContent = current ? (distances.get(current.join(',')) ?? '∞') : '—';
+ $('status').textContent=!search?'Sẵn sàng. Chạy tự động hoặc bấm “Từng bước”.':search.done?(search.path.length?`Đã tới đích! Đường đi có ${search.path.length-1} bước.`:'Không có đường đi từ S đến G.'):`Đang xét (${search.current||start}). Màu vàng là các ô chờ xét.`;
+ const pointLabel = p => method === 'bfs' ? `(${p})` : `(${p}) · h=${search.h(p)}`;
+ $('queue').textContent=search?.pending().length?search.pending().slice(0,18).map(pointLabel).join('\n'):'Không có ô chờ xét.';$('queue').style.whiteSpace='pre-line';
+ $('trace').textContent=search?.expanded.length?search.expanded.slice(-14).map((p,i)=>`${Math.max(1,search.expanded.length-13)+i}. ${pointLabel(p)}`).join(' → '):'Chưa có ô đã xét.';
+ $('ruleTitle').textContent=METHODS[method];
+ const rules = {
+   greedy: ['f(n) = d(n, G)', 'BFS từ G tính số bước qua các ô đi được. ∞ là ô không đến được G. Greedy chọn khoảng cách nhỏ nhất.'],
+   manhattan: ['f(n) = |Δhàng| + |Δcột|', 'Manhattan ước lượng theo hàng và cột. Tường có thể khiến đường đi thực tế dài hơn.'],
+   bfs: ['FIFO · vào trước, ra trước', 'Duyệt theo từng mức từ S. Các số trên bản đồ chỉ minh họa khoảng cách theo đường đi đến G.'],
+ };
+ [$('formula').textContent,$('rule').textContent] = rules[method];
+}
+function edit(r,c,first){
+ const k=`${r},${c}`;if(mode==='start'){start=[r,c];grid[r][c]=0;}else if(mode==='goal'){goal=[r,c];grid[r][c]=0;}else{if(k===start.join(',')||k===goal.join(','))return;if(first)paint=1-grid[r][c];grid[r][c]=paint;}changed();
+}
+function step(){if(!search)search=new Search(grid,start,goal,$('algorithm').value);if(!search.done)search.step();render();return search.done;}
+function tick(){if(step()){pause();return;}timer=setTimeout(tick,650-Number($('speed').value)*60);}
+$('run').onclick=()=>{if(timer!==null)return;if(search?.done)search=null;$('pause').disabled=false;$('run').textContent='Đang chạy…';tick();};
+$('pause').onclick=pause;$('step').onclick=()=>{pause();step();};$('reset').onclick=reset;$('algorithm').onchange=reset;$('heuristics').onchange=render;
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+$('board').addEventListener('pointerdown',e=>{const b=e.target.closest('.cell');if(!b)return;e.preventDefault();drawing=true;edit(+b.dataset.r,+b.dataset.c,true);});
+document.addEventListener('pointerup',()=>drawing=false);document.addEventListener('pointercancel',()=>drawing=false);
+$('board').addEventListener('pointermove',e=>{if(!drawing||mode!=='wall')return;const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');if(b&&grid[+b.dataset.r][+b.dataset.c]!==paint)edit(+b.dataset.r,+b.dataset.c,false);});
+$('sample').onclick=()=>setGrid(sample);
+$('wall-example').onclick=()=>{
+ $('algorithm').value='greedy';
+ setGrid([[0,1,0],[0,1,0],[0,0,0]], [0,2]);
+};
+$('clear').onclick=()=>{grid=grid.map(row=>row.map(()=>0));changed();};
+$('random').onclick=()=>{let g=Array.from({length:12},()=>Array.from({length:12},()=>Math.random()<.27?1:0));setGrid(g);};
+$('grid-size').onsubmit=event=>{
+ event.preventDefault();
+ const height=$('row-count').valueAsNumber, width=$('col-count').valueAsNumber;
+ if (![height,width].every(value=>Number.isInteger(value)&&value>=1&&value<=MAX_SIZE)) return;
+ setGrid(Array.from({length:height},()=>Array(width).fill(0)));
+};
+$('detour').onclick=()=>{
+ // Manhattan gốc trả về đường dài hơn trên bản đồ này.
+ setGrid(DETOUR);
+};
+$('compare').onclick=()=>{
+ pause();
+ rows=Object.entries(METHODS).map(([method,name])=>{
+   const begin=performance.now();
+   const s=new Search(grid,start,goal,method).finish();
+   return {name,found:!!s.path.length,steps:s.path.length?s.path.length-1:null,
+           expanded:s.expanded.length,prepCells:s.distances?.size??0,prepMs:s.prepMs,
+           time:performance.now()-begin};
+ });
+ $('results').innerHTML=rows.map(r=>`<tr><td>${r.name}</td><td>${r.found?'Có':'Không'}</td><td>${r.steps??'—'}</td><td>${r.expanded}</td><td>${r.prepCells}</td><td>${r.prepMs.toFixed(3)}</td><td>${r.time.toFixed(3)}</td></tr>`).join('');
+ const [route, original, bfs]=rows;
+ $('conclusion').textContent=route.found?`Theo đường đi: ${route.steps} bước. Manhattan: ${original.steps} bước. BFS: ${bfs.steps} bước. Tổng thời gian đã tính bước lập bảng.`:'Không có đường đi từ S đến G trên bản đồ này.';
+};
+$('export').onclick=()=>{if(!rows.length){$('compare').click();}const csv='\uFEFFThuật toán,Có đường,Số bước,Ô đã xét,Ô lập bảng,Lập bảng ms,Tổng ms\n'+rows.map(r=>[r.name,r.found,r.steps??'',r.expanded,r.prepCells,r.prepMs.toFixed(3),r.time.toFixed(3)].join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='so_sanh_me_cung.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+const DETOUR=[[0,0,0,0,0,0,0,0,0,0],[0,0,1,0,0,0,0,1,0,0],[0,1,0,1,0,1,0,0,0,0],[1,0,0,0,1,1,0,0,0,1],[1,0,0,0,0,1,0,0,0,0],[0,0,0,0,0,1,0,0,1,1],[0,1,0,0,1,1,1,0,0,0],[0,1,1,0,1,0,0,0,0,0],[1,0,0,1,0,1,0,0,0,0],[0,1,0,0,0,1,0,1,0,0]];
+setGrid(sample);
+}
+</script></body></html>
